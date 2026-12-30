@@ -27,6 +27,6 @@ export const routes: Routes = [
     data: { roles: ['WORKER'] },
     loadChildren: () => import('./worker/worker.routes').then((m) => m.WORKER_ROUTES)
   },
-  { path: '', redirectTo: 'auth/login', pathMatch: 'full' },
-  { path: '**', redirectTo: 'auth/login' }
+  { path: '', redirectTo: 'auth/portal', pathMatch: 'full' },
+  { path: '**', redirectTo: 'auth/portal' }
 ];
