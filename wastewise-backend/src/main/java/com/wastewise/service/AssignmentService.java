@@ -63,9 +63,7 @@ public class AssignmentService {
                             w.getCurrentLat(), w.getCurrentLng(),
                             loc.getLatitude(), loc.getLongitude()
                     );
-                    boolean areaMatch = w.getServiceArea() != null
-                            && loc.getAreaName() != null
-                            && w.getServiceArea().equalsIgnoreCase(loc.getAreaName());
+                    boolean areaMatch = isAreaMatch(w.getServiceArea(), loc.getAreaName());
 
                     double availabilityPts = w.getAvailability() == WorkerAvailability.AVAILABLE ? 40.0 : 15.0;
                     double areaPts = areaMatch ? 25.0 : 0.0;
@@ -158,5 +156,36 @@ public class AssignmentService {
         );
 
         return complaintMapper.toTaskResponse(savedTask);
+    }
+
+    private boolean isAreaMatch(String workerArea, String complaintArea) {
+        if (workerArea == null || complaintArea == null) {
+            return false;
+        }
+        String a = workerArea.trim().toLowerCase();
+        String b = complaintArea.trim().toLowerCase();
+        if (a.isEmpty() || b.isEmpty()) {
+            return false;
+        }
+        if (a.equals(b) || a.contains(b) || b.contains(a)) {
+            return true;
+        }
+        return levenshteinDistance(a, b) <= 2;
+    }
+
+    private int levenshteinDistance(String s1, String s2) {
+        int[][] dp = new int[s1.length() + 1][s2.length() + 1];
+        for (int i = 0; i <= s1.length(); i++) dp[i][0] = i;
+        for (int j = 0; j <= s2.length(); j++) dp[0][j] = j;
+        for (int i = 1; i <= s1.length(); i++) {
+            for (int j = 1; j <= s2.length(); j++) {
+                int cost = s1.charAt(i - 1) == s2.charAt(j - 1) ? 0 : 1;
+                dp[i][j] = Math.min(
+                        Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1),
+                        dp[i - 1][j - 1] + cost
+                );
+            }
+        }
+        return dp[s1.length()][s2.length()];
     }
 }

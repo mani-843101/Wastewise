@@ -9,6 +9,7 @@ import com.wastewise.entity.*;
 import com.wastewise.entity.enums.ComplaintStatus;
 import com.wastewise.entity.enums.ImageType;
 import com.wastewise.entity.enums.NotificationType;
+import com.wastewise.entity.enums.Role;
 import com.wastewise.exception.BadRequestException;
 import com.wastewise.exception.ResourceNotFoundException;
 import com.wastewise.exception.UnauthorizedActionException;
@@ -120,6 +121,16 @@ public class ComplaintService {
                 NotificationType.COMPLAINT_SUBMITTED,
                 saved.getId()
         );
+
+        for (User admin : userRepository.findByRoleAndActiveTrue(Role.ADMIN)) {
+            notificationService.notifyUser(
+                    admin,
+                    "New Complaint: " + saved.getTicketNumber(),
+                    citizen.getUser().getFullName() + " reported \"" + saved.getTitle() + "\" in " + saved.getLocation().getAreaName() + " (" + saved.getPriorityLevel() + ").",
+                    NotificationType.COMPLAINT_SUBMITTED,
+                    saved.getId()
+            );
+        }
 
         return complaintMapper.toResponse(saved);
     }

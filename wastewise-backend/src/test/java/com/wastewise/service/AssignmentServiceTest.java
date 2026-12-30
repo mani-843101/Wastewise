@@ -46,7 +46,7 @@ class AssignmentServiceTest {
         User u1 = new User(); u1.setFullName("Local Worker"); u1.setActive(true);
         WorkerProfile w1 = new WorkerProfile();
         w1.setId(10L); w1.setUser(u1); w1.setEmployeeCode("WRK-01");
-        w1.setServiceArea("Indiranagar"); w1.setAvailability(WorkerAvailability.AVAILABLE);
+        w1.setServiceArea("Indiranager"); w1.setAvailability(WorkerAvailability.AVAILABLE);
         w1.setActiveTaskCount(0); w1.setCurrentLat(new BigDecimal("12.9720")); w1.setCurrentLng(new BigDecimal("77.5950"));
 
         User u2 = new User(); u2.setFullName("Remote Worker"); u2.setActive(true);

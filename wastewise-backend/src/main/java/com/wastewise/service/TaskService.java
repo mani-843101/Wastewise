@@ -29,6 +29,7 @@ public class TaskService {
     private final TaskHistoryRepository taskHistoryRepository;
     private final ComplaintRepository complaintRepository;
     private final ComplaintImageRepository complaintImageRepository;
+    private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
     private final NotificationService notificationService;
     private final ComplaintMapper complaintMapper;
@@ -39,6 +40,7 @@ public class TaskService {
             TaskHistoryRepository taskHistoryRepository,
             ComplaintRepository complaintRepository,
             ComplaintImageRepository complaintImageRepository,
+            UserRepository userRepository,
             FileStorageService fileStorageService,
             NotificationService notificationService,
             ComplaintMapper complaintMapper
@@ -48,6 +50,7 @@ public class TaskService {
         this.taskHistoryRepository = taskHistoryRepository;
         this.complaintRepository = complaintRepository;
         this.complaintImageRepository = complaintImageRepository;
+        this.userRepository = userRepository;
         this.fileStorageService = fileStorageService;
         this.notificationService = notificationService;
         this.complaintMapper = complaintMapper;
@@ -180,6 +183,16 @@ public class TaskService {
                 NotificationType.COMPLAINT_RESOLVED,
                 complaint.getId()
         );
+
+        for (User admin : userRepository.findByRoleAndActiveTrue(Role.ADMIN)) {
+            notificationService.notifyUser(
+                    admin,
+                    "Collection Completed: " + complaint.getTicketNumber(),
+                    worker.getUser().getFullName() + " completed cleanup for \"" + complaint.getTitle() + "\".",
+                    NotificationType.COLLECTION_COMPLETED,
+                    complaint.getId()
+            );
+        }
 
         return complaintMapper.toTaskResponse(taskRepository.save(task));
     }
