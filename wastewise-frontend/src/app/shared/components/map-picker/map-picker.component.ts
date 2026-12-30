@@ -1,5 +1,6 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, signal, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
+import { GoogleMapsLoaderService } from '../../../core/services/google-maps-loader.service';
 
 @Component({
   selector: 'app-map-picker',
@@ -7,9 +8,9 @@ import * as L from 'leaflet';
   template: `
     <div class="rounded-xl overflow-hidden border border-slate-200">
       <div #mapContainer class="w-full h-72 z-0"></div>
-      <div class="bg-slate-50 px-3 py-2 text-xs text-slate-600 flex justify-between items-center">
-        <span>Click anywhere on the map to pin waste location</span>
-        <span class="font-mono font-medium">{{ lat.toFixed(5) }}, {{ lng.toFixed(5) }}</span>
+      <div class="bg-slate-50 px-3 py-2 text-xs text-slate-600 flex justify-between items-center gap-2">
+        <span>Click anywhere on the map to pin waste location ({{ provider() }})</span>
+        <span class="font-mono font-medium shrink-0">{{ lat.toFixed(5) }}, {{ lng.toFixed(5) }}</span>
       </div>
     </div>
   `
@@ -20,44 +21,98 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
   @Input() lng = 77.5946;
   @Output() locationSelected = new EventEmitter<{ lat: number; lng: number }>();
 
-  private map?: L.Map;
-  private marker?: L.CircleMarker;
+  provider = signal<'Google Maps' | 'OpenStreetMap'>('OpenStreetMap');
 
-  ngAfterViewInit(): void {
-    this.map = L.map(this.mapContainer.nativeElement).setView([this.lat, this.lng], 13);
+  private gMap?: google.maps.Map;
+  private gMarker?: google.maps.Marker;
+  private leafletMap?: L.Map;
+  private leafletMarker?: L.CircleMarker;
+
+  constructor(private gmapsLoader: GoogleMapsLoaderService) {}
+
+  async ngAfterViewInit(): Promise<void> {
+    const loaded = await this.gmapsLoader.load();
+    if (loaded) {
+      this.provider.set('Google Maps');
+      this.initGoogleMap();
+    } else {
+      this.provider.set('OpenStreetMap');
+      this.initLeafletMap();
+    }
+  }
+
+  private initGoogleMap() {
+    const center = { lat: this.lat, lng: this.lng };
+    this.gMap = new google.maps.Map(this.mapContainer.nativeElement, {
+      center,
+      zoom: 14,
+      mapTypeControl: true,
+      streetViewControl: false,
+      fullscreenControl: true
+    });
+
+    this.gMarker = new google.maps.Marker({
+      position: center,
+      map: this.gMap,
+      draggable: true,
+      title: 'Waste Location'
+    });
+
+    this.gMap.addListener('click', (e: google.maps.MapMouseEvent) => {
+      if (!e.latLng) return;
+      this.updateCoords(e.latLng.lat(), e.latLng.lng());
+    });
+
+    this.gMarker.addListener('dragend', () => {
+      const pos = this.gMarker?.getPosition();
+      if (!pos) return;
+      this.updateCoords(pos.lat(), pos.lng());
+    });
+  }
+
+  private updateCoords(lat: number, lng: number) {
+    this.lat = lat;
+    this.lng = lng;
+    this.gMarker?.setPosition({ lat, lng });
+    this.locationSelected.emit({ lat, lng });
+  }
+
+  private initLeafletMap() {
+    this.leafletMap = L.map(this.mapContainer.nativeElement).setView([this.lat, this.lng], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(this.map);
+    }).addTo(this.leafletMap);
 
-    this.placeMarker(this.lat, this.lng);
+    this.placeLeafletMarker(this.lat, this.lng);
 
-    this.map.on('click', (e: L.LeafletMouseEvent) => {
+    this.leafletMap.on('click', (e: L.LeafletMouseEvent) => {
       this.lat = e.latlng.lat;
       this.lng = e.latlng.lng;
-      this.placeMarker(this.lat, this.lng);
+      this.placeLeafletMarker(this.lat, this.lng);
       this.locationSelected.emit({ lat: this.lat, lng: this.lng });
     });
 
-    setTimeout(() => this.map?.invalidateSize(), 200);
+    setTimeout(() => this.leafletMap?.invalidateSize(), 200);
   }
 
-  private placeMarker(lat: number, lng: number) {
-    if (!this.map) return;
-    if (this.marker) {
-      this.marker.setLatLng([lat, lng]);
+  private placeLeafletMarker(lat: number, lng: number) {
+    if (!this.leafletMap) return;
+    if (this.leafletMarker) {
+      this.leafletMarker.setLatLng([lat, lng]);
     } else {
-      this.marker = L.circleMarker([lat, lng], {
+      this.leafletMarker = L.circleMarker([lat, lng], {
         radius: 9,
         fillColor: '#16A34A',
         color: '#166534',
         weight: 2,
         opacity: 1,
         fillOpacity: 0.85
-      }).addTo(this.map);
+      }).addTo(this.leafletMap);
     }
   }
 
   ngOnDestroy(): void {
-    this.map?.remove();
+    this.leafletMap?.remove();
+    this.gMarker?.setMap(null);
   }
 }
