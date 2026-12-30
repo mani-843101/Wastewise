@@ -38,3 +38,24 @@ html, body {
 .ww-btn-primary:hover {
   background-color: var(--ww-primary-dark) !important;
 }
+
+/* Solid styled Material overlay panels (Autocomplete, Select, Menu) */
+.cdk-overlay-container {
+  z-index: 1200 !important;
+}
+
+.mat-mdc-autocomplete-panel,
+.mat-mdc-select-panel,
+.mat-mdc-menu-panel {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08) !important;
+  margin-top: 4px !important;
+}
+
+.mat-mdc-autocomplete-panel .mat-mdc-option:hover,
+.mat-mdc-autocomplete-panel .mat-mdc-option.mdc-list-item--selected,
+.mat-mdc-autocomplete-panel .mat-mdc-option.mat-mdc-option-active {
+  background-color: #F0FDF4 !important;
+}

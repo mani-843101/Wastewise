@@ -89,35 +89,35 @@ import { MapPickerComponent } from '../../shared/components/map-picker/map-picke
           </button>
         </div>
 
+        <mat-form-field appearance="outline" class="w-full -mb-2">
+          <mat-label>Search Street Address / Landmark</mat-label>
+          <mat-icon matPrefix class="text-green-700 mr-2">location_on</mat-icon>
+          <input matInput formControlName="addressLine" [matAutocomplete]="auto"
+                 placeholder="Type area, road or landmark (e.g. Swargate)..." />
+          @if (searchingPlaces()) {
+            <mat-spinner matSuffix diameter="18"></mat-spinner>
+          }
+          <mat-autocomplete #auto="matAutocomplete" [autoActiveFirstOption]="true"
+                            [displayWith]="displayPlace"
+                            (optionSelected)="onPlaceSelected($event.option.value)">
+            @for (place of suggestions(); track place.displayName) {
+              <mat-option [value]="place" class="!h-auto !py-2.5">
+                <div class="flex items-start gap-2.5">
+                  <mat-icon class="!text-lg text-green-600 mt-0.5 shrink-0">place</mat-icon>
+                  <div class="leading-tight whitespace-normal">
+                    <div class="text-sm font-semibold text-slate-800">{{ place.addressLine }}</div>
+                    <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ place.displayName }}</div>
+                  </div>
+                </div>
+              </mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+
         <app-map-picker [lat]="form.controls.latitude.value" [lng]="form.controls.longitude.value"
                         (locationSelected)="onLocationSelected($event)" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <mat-form-field appearance="outline" class="sm:col-span-2">
-            <mat-label>Search Street Address / Landmark</mat-label>
-            <mat-icon matPrefix class="text-green-700 mr-2">location_on</mat-icon>
-            <input matInput formControlName="addressLine" [matAutocomplete]="auto"
-                   placeholder="Type area, road or landmark (e.g. Swargate)..." />
-            @if (searchingPlaces()) {
-              <mat-spinner matSuffix diameter="18"></mat-spinner>
-            }
-            <mat-autocomplete #auto="matAutocomplete" [autoActiveFirstOption]="true"
-                              [displayWith]="displayPlace"
-                              (optionSelected)="onPlaceSelected($event.option.value)">
-              @for (place of suggestions(); track place.displayName) {
-                <mat-option [value]="place" class="!h-auto !py-2.5">
-                  <div class="flex items-start gap-2.5">
-                    <mat-icon class="!text-lg text-slate-400 mt-0.5 shrink-0">place</mat-icon>
-                    <div class="leading-tight whitespace-normal">
-                      <div class="text-sm font-semibold text-slate-800">{{ place.addressLine }}</div>
-                      <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ place.displayName }}</div>
-                    </div>
-                  </div>
-                </mat-option>
-              }
-            </mat-autocomplete>
-          </mat-form-field>
-
           <mat-form-field appearance="outline">
             <mat-label>Area / Ward Name</mat-label>
             <input matInput formControlName="areaName" placeholder="Swargate">
