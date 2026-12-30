@@ -1,0 +1,40 @@
+@use '@angular/material' as mat;
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --ww-primary: #16A34A;
+  --ww-primary-dark: #166534;
+  --ww-primary-light: #DCFCE7;
+  --ww-bg: #F8FAFC;
+  --ww-surface: #FFFFFF;
+  --ww-text: #1E293B;
+  --ww-text-muted: #64748B;
+  --ww-danger: #DC2626;
+  --ww-warning: #F59E0B;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--ww-bg);
+  color: var(--ww-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.ww-card {
+  background: var(--ww-surface);
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.ww-btn-primary {
+  background-color: var(--ww-primary) !important;
+  color: #FFFFFF !important;
+}
+
+.ww-btn-primary:hover {
+  background-color: var(--ww-primary-dark) !important;
+}

@@ -1,0 +1,74 @@
+{
+  "info": {
+    "name": "WasteWise REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login Admin",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@wastewise.gov\",\n  \"password\": \"Admin@123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Register Citizen",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"aarav@example.com\",\n  \"password\": \"Pass@123\",\n  \"phone\": \"9876543210\",\n  \"address\": \"12 Green Park\",\n  \"wardArea\": \"Indiranagar\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Categories - List Active",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/categories"
+      }
+    },
+    {
+      "name": "Admin - Dashboard Analytics",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/admin/dashboard"
+      }
+    },
+    {
+      "name": "Admin - Register Worker",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/admin/workers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Rohan Kumar\",\n  \"email\": \"rohan.worker@wastewise.gov\",\n  \"password\": \"Worker@123\",\n  \"phone\": \"9876500001\",\n  \"employeeCode\": \"WRK-101\",\n  \"serviceArea\": \"Indiranagar\",\n  \"currentLat\": 12.9716,\n  \"currentLng\": 77.5946\n}"
+        }
+      }
+    },
+    {
+      "name": "Admin - Export Monthly CSV",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/admin/reports/csv?period=monthly"
+      }
+    }
+  ]
+}

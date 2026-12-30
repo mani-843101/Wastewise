@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+target/
+.angular/
+out-tsc/
+
+# Uploaded media & temp files
+uploads/
+*.log
+*.tmp
+
+# Environment & secrets
+.env
+.env.local
+application-local.yml
+
+# IDEs & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
