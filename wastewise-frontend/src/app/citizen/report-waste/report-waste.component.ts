@@ -8,8 +8,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { debounceTime, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
 import { CitizenService } from '../services/citizen.service';
+import { GeocodingService, PlaceSuggestion } from '../../core/services/geocoding.service';
 import { WasteCategory } from '../../shared/models/complaint.model';
 import { MapPickerComponent } from '../../shared/components/map-picker/map-picker.component';
 
@@ -25,12 +29,14 @@ import { MapPickerComponent } from '../../shared/components/map-picker/map-picke
     MatCheckboxModule,
     MatButtonModule,
     MatIconModule,
+    MatAutocompleteModule,
+    MatProgressSpinnerModule,
     MapPickerComponent
   ],
   template: `
     <div class="mb-6">
       <h1 class="text-2xl font-bold text-slate-800 m-0">Report Waste</h1>
-      <p class="text-sm text-slate-500 mt-1">Pin the exact location on the map and attach photos for municipal pickup.</p>
+      <p class="text-sm text-slate-500 mt-1">Search your location, use GPS, or pin directly on the map and attach photos.</p>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -75,23 +81,49 @@ import { MapPickerComponent } from '../../shared/components/map-picker/map-picke
       </div>
 
       <div class="ww-card p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600">Select Pickup Location</span>
+          <button type="button" mat-stroked-button class="!text-xs !text-green-700 !border-green-300" (click)="useCurrentLocation()" [disabled]="locating()">
+            <mat-icon class="!text-base !w-4 !h-4 mr-1">my_location</mat-icon>
+            {{ locating() ? 'Locating...' : 'Use Current Location' }}
+          </button>
+        </div>
+
         <app-map-picker [lat]="form.controls.latitude.value" [lng]="form.controls.longitude.value"
                         (locationSelected)="onLocationSelected($event)" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <mat-form-field appearance="outline" class="sm:col-span-2">
-            <mat-label>Street Address / Landmark</mat-label>
-            <input matInput formControlName="addressLine">
+            <mat-label>Search Street Address / Landmark</mat-label>
+            <mat-icon matPrefix class="text-green-700 mr-2">location_on</mat-icon>
+            <input matInput formControlName="addressLine" [matAutocomplete]="auto"
+                   placeholder="Type area, road or landmark (e.g. Swargate)..." />
+            @if (searchingPlaces()) {
+              <mat-spinner matSuffix diameter="18"></mat-spinner>
+            }
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onPlaceSelected($event.option.value)">
+              @for (place of suggestions(); track place.displayName) {
+                <mat-option [value]="place" class="!h-auto !py-2.5">
+                  <div class="flex items-start gap-2.5">
+                    <mat-icon class="!text-lg text-slate-400 mt-0.5 shrink-0">place</mat-icon>
+                    <div class="leading-tight whitespace-normal">
+                      <div class="text-sm font-semibold text-slate-800">{{ place.addressLine }}</div>
+                      <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ place.displayName }}</div>
+                    </div>
+                  </div>
+                </mat-option>
+              }
+            </mat-autocomplete>
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>Area / Ward Name</mat-label>
-            <input matInput formControlName="areaName" placeholder="Indiranagar">
+            <input matInput formControlName="areaName" placeholder="Swargate">
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>City</mat-label>
-            <input matInput formControlName="city" placeholder="Bengaluru">
+            <input matInput formControlName="city" placeholder="Pune">
           </mat-form-field>
         </div>
 
@@ -109,13 +141,18 @@ import { MapPickerComponent } from '../../shared/components/map-picker/map-picke
 })
 export class ReportWasteComponent implements OnInit {
   categories = signal<WasteCategory[]>([]);
+  suggestions = signal<PlaceSuggestion[]>([]);
+  searchingPlaces = signal(false);
+  locating = signal(false);
   submitting = signal(false);
   selectedFiles: File[] = [];
   form;
+  private skipNextSearch = false;
 
   constructor(
     private fb: FormBuilder,
     private citizenService: CitizenService,
+    private geocoding: GeocodingService,
     private snackBar: MatSnackBar,
     private router: Router
   ) {
@@ -128,18 +165,78 @@ export class ReportWasteComponent implements OnInit {
       areaName: ['', Validators.required],
       city: [''],
       postalCode: [''],
-      latitude: [12.9716, Validators.required],
-      longitude: [77.5946, Validators.required],
+      latitude: [18.5018, Validators.required],
+      longitude: [73.8636, Validators.required],
       sensitiveZone: [false]
     });
   }
 
   ngOnInit(): void {
     this.citizenService.getCategories().subscribe((cats) => this.categories.set(cats));
+
+    this.form.controls.addressLine.valueChanges.pipe(
+      debounceTime(350),
+      distinctUntilChanged(),
+      filter((value) => {
+        if (this.skipNextSearch) {
+          this.skipNextSearch = false;
+          return false;
+        }
+        return typeof value === 'string' && value.trim().length >= 3;
+      }),
+      tap(() => this.searchingPlaces.set(true)),
+      switchMap((query) => this.geocoding.searchPlaces(query))
+    ).subscribe((results) => {
+      this.searchingPlaces.set(false);
+      this.suggestions.set(results);
+    });
+  }
+
+  onPlaceSelected(place: PlaceSuggestion) {
+    this.skipNextSearch = true;
+    this.form.patchValue({
+      addressLine: place.addressLine,
+      areaName: place.areaName,
+      city: place.city,
+      postalCode: place.postalCode,
+      latitude: place.lat,
+      longitude: place.lng
+    });
+    this.suggestions.set([]);
   }
 
   onLocationSelected(coords: { lat: number; lng: number }) {
     this.form.patchValue({ latitude: coords.lat, longitude: coords.lng });
+    this.geocoding.reverseGeocode(coords.lat, coords.lng).subscribe((place) => {
+      if (place) {
+        this.skipNextSearch = true;
+        this.form.patchValue({
+          addressLine: place.addressLine,
+          areaName: place.areaName,
+          city: place.city,
+          postalCode: place.postalCode
+        });
+      }
+    });
+  }
+
+  useCurrentLocation() {
+    if (!navigator.geolocation) {
+      this.snackBar.open('Geolocation is not supported by your browser.', 'Close', { duration: 3000 });
+      return;
+    }
+    this.locating.set(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.locating.set(false);
+        this.onLocationSelected({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => {
+        this.locating.set(false);
+        this.snackBar.open('Unable to retrieve your current location. Check browser permission.', 'Close', { duration: 3500 });
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   onFilesSelected(event: Event) {

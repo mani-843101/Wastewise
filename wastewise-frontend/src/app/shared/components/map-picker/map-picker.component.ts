@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, signal, SimpleChanges, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { GoogleMapsLoaderService } from '../../../core/services/google-maps-loader.service';
 
@@ -15,7 +15,7 @@ import { GoogleMapsLoaderService } from '../../../core/services/google-maps-load
     </div>
   `
 })
-export class MapPickerComponent implements AfterViewInit, OnDestroy {
+export class MapPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('mapContainer', { static: true }) mapContainer!: ElementRef<HTMLDivElement>;
   @Input() lat = 12.9716;
   @Input() lng = 77.5946;
@@ -38,6 +38,20 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
     } else {
       this.provider.set('OpenStreetMap');
       this.initLeafletMap();
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if ((changes['lat'] || changes['lng']) && !Number.isNaN(this.lat) && !Number.isNaN(this.lng)) {
+      if (this.gMap && this.gMarker) {
+        const pos = { lat: this.lat, lng: this.lng };
+        this.gMarker.setPosition(pos);
+        this.gMap.panTo(pos);
+        this.gMap.setZoom(16);
+      } else if (this.leafletMap) {
+        this.placeLeafletMarker(this.lat, this.lng);
+        this.leafletMap.setView([this.lat, this.lng], 16, { animate: true });
+      }
     }
   }
 
