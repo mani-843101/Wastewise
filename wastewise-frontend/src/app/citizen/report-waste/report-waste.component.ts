@@ -101,7 +101,9 @@ import { MapPickerComponent } from '../../shared/components/map-picker/map-picke
             @if (searchingPlaces()) {
               <mat-spinner matSuffix diameter="18"></mat-spinner>
             }
-            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onPlaceSelected($event.option.value)">
+            <mat-autocomplete #auto="matAutocomplete" [autoActiveFirstOption]="true"
+                              [displayWith]="displayPlace"
+                              (optionSelected)="onPlaceSelected($event.option.value)">
               @for (place of suggestions(); track place.displayName) {
                 <mat-option [value]="place" class="!h-auto !py-2.5">
                   <div class="flex items-start gap-2.5">
@@ -175,14 +177,19 @@ export class ReportWasteComponent implements OnInit {
     this.citizenService.getCategories().subscribe((cats) => this.categories.set(cats));
 
     this.form.controls.addressLine.valueChanges.pipe(
-      debounceTime(350),
+      debounceTime(250),
       distinctUntilChanged(),
       filter((value) => {
         if (this.skipNextSearch) {
           this.skipNextSearch = false;
           return false;
         }
-        return typeof value === 'string' && value.trim().length >= 3;
+        if (typeof value !== 'string' || value.trim().length < 2) {
+          this.suggestions.set([]);
+          this.searchingPlaces.set(false);
+          return false;
+        }
+        return true;
       }),
       tap(() => this.searchingPlaces.set(true)),
       switchMap((query) => this.geocoding.searchPlaces(query))
@@ -190,6 +197,11 @@ export class ReportWasteComponent implements OnInit {
       this.searchingPlaces.set(false);
       this.suggestions.set(results);
     });
+  }
+
+  displayPlace(value: PlaceSuggestion | string | null): string {
+    if (!value) return '';
+    return typeof value === 'string' ? value : value.addressLine;
   }
 
   onPlaceSelected(place: PlaceSuggestion) {
