@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { AdminDashboard, PageResponse } from '../../shared/models/analytics.model';
-import { CollectionTask, Complaint, ComplaintStatus, PriorityAudit } from '../../shared/models/complaint.model';
+import { CollectionTask, Complaint, ComplaintStatus, PriorityAudit, WasteCategory } from '../../shared/models/complaint.model';
 import { UserSummary, WorkerProfile, WorkerRecommendation } from '../../shared/models/user.model';
 
 @Injectable({ providedIn: 'root' })
@@ -15,11 +15,16 @@ export class AdminService {
     return this.http.get<AdminDashboard>(`${this.baseUrl}/dashboard`);
   }
 
-  getComplaints(filters: { status?: ComplaintStatus | ''; area?: string; page?: number; size?: number }) {
+  getCategories() {
+    return this.http.get<WasteCategory[]>(`${environment.apiUrl}/categories`);
+  }
+
+  getComplaints(filters: { status?: ComplaintStatus | ''; categoryId?: number | ''; area?: string; page?: number; size?: number }) {
     let params = new HttpParams()
       .set('page', filters.page ?? 0)
       .set('size', filters.size ?? 20);
     if (filters.status) params = params.set('status', filters.status);
+    if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
     if (filters.area) params = params.set('area', filters.area);
     return this.http.get<PageResponse<Complaint>>(`${this.baseUrl}/complaints`, { params });
   }

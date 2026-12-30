@@ -8,13 +8,14 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { CitizenService } from '../services/citizen.service';
 import { Complaint } from '../../shared/models/complaint.model';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { PriorityBadgeComponent } from '../../shared/components/priority-badge/priority-badge.component';
 import { MapViewerComponent } from '../../shared/components/map-viewer/map-viewer.component';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-complaint-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, StatusBadgeComponent, MapViewerComponent],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, StatusBadgeComponent, PriorityBadgeComponent, MapViewerComponent],
   template: `
     @if (complaint(); as c) {
       <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -22,8 +23,30 @@ import { environment } from '../../../environments/environment';
           <span class="font-mono text-xs font-semibold text-green-700">{{ c.ticketNumber }}</span>
           <h1 class="text-2xl font-bold text-slate-800 m-0">{{ c.title }}</h1>
         </div>
-        <app-status-badge [status]="c.status" />
+        <div class="flex items-center gap-2">
+          <app-priority-badge [level]="c.priorityLevel" [score]="c.priorityScore" />
+          <app-status-badge [status]="c.status" />
+        </div>
       </div>
+
+      @if (c.status !== 'REJECTED') {
+        <div class="ww-card p-5 mb-6">
+          <div class="grid grid-cols-5 gap-2">
+            @for (step of statusSteps; track step.key; let i = $index) {
+              <div class="flex flex-col items-center text-center">
+                <div class="h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold mb-1"
+                     [ngClass]="isStepDone(c.status, i) ? 'bg-green-600 text-white' : 'bg-slate-200 text-slate-500'">
+                  {{ i + 1 }}
+                </div>
+                <span class="text-[11px] font-medium"
+                      [ngClass]="isStepDone(c.status, i) ? 'text-green-700' : 'text-slate-400'">
+                  {{ step.label }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 flex flex-col gap-6">
@@ -99,6 +122,9 @@ import { environment } from '../../../environments/environment';
               <h2 class="text-sm font-semibold text-slate-800 mb-3">Assigned Collection</h2>
               <div class="text-xs flex flex-col gap-2">
                 <div><span class="text-slate-400">Worker:</span> <strong>{{ t.workerName }}</strong> ({{ t.employeeCode }})</div>
+                @if (t.workerPhone) {
+                  <div><span class="text-slate-400">Phone:</span> <strong>{{ t.workerPhone }}</strong></div>
+                }
                 <div><span class="text-slate-400">Task Status:</span> <strong>{{ t.status }}</strong></div>
                 @if (t.workerRemarks) {
                   <div><span class="text-slate-400">Remarks:</span> {{ t.workerRemarks }}</div>
@@ -116,6 +142,18 @@ export class ComplaintDetailComponent implements OnInit {
   fileBase = environment.fileBaseUrl;
   rating = 5;
   comments = '';
+  statusSteps = [
+    { key: 'SUBMITTED', label: 'Submitted' },
+    { key: 'VERIFIED', label: 'Verified' },
+    { key: 'ASSIGNED', label: 'Assigned' },
+    { key: 'IN_PROGRESS', label: 'In Progress' },
+    { key: 'RESOLVED', label: 'Resolved' }
+  ];
+
+  isStepDone(status: string, index: number): boolean {
+    const currentIdx = this.statusSteps.findIndex((s) => s.key === status);
+    return currentIdx >= index;
+  }
 
   constructor(
     private route: ActivatedRoute,

@@ -268,6 +268,13 @@ public class ComplaintService {
             }
             complaint.setStatus(ComplaintStatus.REJECTED);
             complaint.setRejectionReason(request.rejectionReason().trim());
+            notificationService.notifyUser(
+                    complaint.getCitizen().getUser(),
+                    "Complaint Rejected",
+                    "Your complaint " + complaint.getTicketNumber() + " was rejected. Reason: " + request.rejectionReason().trim(),
+                    NotificationType.COMPLAINT_VERIFIED,
+                    complaint.getId()
+            );
         }
 
         return complaintMapper.toResponse(complaintRepository.save(complaint));

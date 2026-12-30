@@ -1,16 +1,20 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
 import { AdminService } from '../services/admin.service';
 import { AdminDashboard, ChartPoint } from '../../shared/models/analytics.model';
+import { Complaint } from '../../shared/models/complaint.model';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { PriorityBadgeComponent } from '../../shared/components/priority-badge/priority-badge.component';
 
 Chart.register(...registerables);
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, KpiCardComponent],
+  imports: [CommonModule, RouterLink, KpiCardComponent, StatusBadgeComponent, PriorityBadgeComponent],
   template: `
     <div class="mb-6">
       <h1 class="text-2xl font-bold text-slate-800 m-0">Municipal Operations Dashboard</h1>
@@ -47,9 +51,57 @@ Chart.register(...registerables);
       </div>
     </div>
 
-    <div class="ww-card p-5">
+    <div class="ww-card p-5 mb-6">
       <h3 class="text-sm font-semibold text-slate-800 mb-3">Area-wise Waste Complaints</h3>
       <canvas #areaChart height="120"></canvas>
+    </div>
+
+    <!-- Live Citizen Complaints Feed -->
+    <div class="ww-card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-semibold text-slate-800 m-0">Recent Citizen Complaints</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Live reports submitted by citizens awaiting review or dispatch.</p>
+        </div>
+        <a routerLink="/admin/complaints" class="text-xs font-semibold text-green-700 hover:underline">
+          Open Complaints &amp; Dispatch →
+        </a>
+      </div>
+
+      @if (recentComplaints().length === 0) {
+        <p class="text-sm text-slate-500 py-6 text-center">No complaints submitted yet.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2">Ticket</th>
+                <th>Complaint</th>
+                <th>Citizen</th>
+                <th>Area</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Submitted</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @for (c of recentComplaints(); track c.id) {
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 font-mono font-semibold text-green-700">
+                    <a routerLink="/admin/complaints" class="hover:underline">{{ c.ticketNumber }}</a>
+                  </td>
+                  <td class="font-semibold text-slate-800">{{ c.title }}<div class="text-slate-400 font-normal">{{ c.categoryName }}</div></td>
+                  <td>{{ c.citizenName }}</td>
+                  <td>{{ c.location.areaName }}</td>
+                  <td><app-priority-badge [level]="c.priorityLevel" [score]="c.priorityScore" /></td>
+                  <td><app-status-badge [status]="c.status" /></td>
+                  <td class="text-slate-500">{{ c.createdAt | date:'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </div>
   `
 })
@@ -61,6 +113,7 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
   @ViewChild('areaChart') areaChartRef!: ElementRef<HTMLCanvasElement>;
 
   dashboard = signal<AdminDashboard | null>(null);
+  recentComplaints = signal<Complaint[]>([]);
   private charts: Chart[] = [];
   private viewReady = false;
 
@@ -72,6 +125,9 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
       if (this.viewReady) {
         setTimeout(() => this.renderCharts(res), 50);
       }
+    });
+    this.adminService.getComplaints({ page: 0, size: 8 }).subscribe((page) => {
+      this.recentComplaints.set(page.content);
     });
   }
 
