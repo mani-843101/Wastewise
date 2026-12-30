@@ -141,11 +141,19 @@ import { environment } from '../../../environments/environment';
               </div>
 
               @for (w of recommendations(); track w.workerProfileId) {
-                <div class="p-2.5 mb-2 border border-slate-200 rounded-lg text-xs flex items-center justify-between gap-2">
+                <div class="p-2.5 mb-2 border rounded-lg text-xs flex items-center justify-between gap-2"
+                     [ngClass]="w.serviceAreaMatch ? 'border-green-300 bg-green-50/50' : 'border-slate-200'">
                   <div>
-                    <div class="font-semibold text-slate-800">{{ w.fullName }} ({{ w.employeeCode }})</div>
-                    <div class="text-slate-500">
-                      {{ w.distanceKm }} km &bull; Active: {{ w.activeTaskCount }} &bull; Score: {{ w.recommendationScore }}
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-semibold text-slate-800">{{ w.fullName }} ({{ w.employeeCode }})</span>
+                      @if (w.serviceAreaMatch) {
+                        <span class="px-1.5 py-0.5 rounded bg-green-100 text-green-800 text-[10px] font-semibold">
+                          Locality Match
+                        </span>
+                      }
+                    </div>
+                    <div class="text-slate-500 mt-0.5">
+                      {{ w.serviceArea }} &bull; {{ w.availability }} &bull; Active: {{ w.activeTaskCount }} &bull; Score: {{ w.recommendationScore }}
                     </div>
                   </div>
                   <button mat-flat-button class="ww-btn-primary !text-xs !px-3" (click)="assignWorker(c.id, w.workerProfileId)">
