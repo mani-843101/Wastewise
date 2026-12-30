@@ -11,6 +11,7 @@ export class CitizenLayoutComponent {
   navItems: NavItem[] = [
     { label: 'Dashboard', route: '/citizen/dashboard', icon: 'dashboard' },
     { label: 'Report Waste', route: '/citizen/report', icon: 'add_circle' },
-    { label: 'My Complaints', route: '/citizen/complaints', icon: 'list_alt' }
+    { label: 'My Complaints', route: '/citizen/complaints', icon: 'list_alt' },
+    { label: 'My Feedback', route: '/citizen/feedback', icon: 'star' }
   ];
 }

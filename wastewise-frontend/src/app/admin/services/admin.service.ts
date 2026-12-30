@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { AdminDashboard, PageResponse } from '../../shared/models/analytics.model';
-import { CollectionTask, Complaint, ComplaintStatus } from '../../shared/models/complaint.model';
+import { CollectionTask, Complaint, ComplaintStatus, PriorityAudit } from '../../shared/models/complaint.model';
 import { UserSummary, WorkerProfile, WorkerRecommendation } from '../../shared/models/user.model';
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +30,10 @@ export class AdminService {
 
   overridePriority(complaintId: number, newScore: number, reason: string) {
     return this.http.patch<Complaint>(`${this.baseUrl}/complaints/${complaintId}/priority`, { newScore, reason });
+  }
+
+  getPriorityAudits(complaintId: number) {
+    return this.http.get<PriorityAudit[]>(`${this.baseUrl}/complaints/${complaintId}/priority-audits`);
   }
 
   recommendWorkers(complaintId: number) {

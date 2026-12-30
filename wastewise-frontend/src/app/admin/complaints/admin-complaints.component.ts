@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AdminService } from '../services/admin.service';
-import { Complaint, ComplaintStatus } from '../../shared/models/complaint.model';
+import { Complaint, ComplaintStatus, PriorityAudit } from '../../shared/models/complaint.model';
 import { WorkerRecommendation } from '../../shared/models/user.model';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { PriorityBadgeComponent } from '../../shared/components/priority-badge/priority-badge.component';
@@ -137,6 +137,44 @@ import { environment } from '../../../environments/environment';
               }
             </div>
           }
+
+          <!-- Assignment & Task History Timeline -->
+          @if (c.task; as t) {
+            <div class="border-t border-slate-100 pt-4 mt-4">
+              <div class="text-xs font-semibold text-slate-800 mb-2">Assignment &amp; Task History</div>
+              <div class="text-xs text-slate-600 mb-2">
+                Assigned to <strong>{{ t.workerName }}</strong> ({{ t.employeeCode }}) &bull;
+                <span class="font-semibold text-green-700">{{ t.status }}</span>
+              </div>
+              <div class="flex flex-col gap-2 pl-2 border-l-2 border-green-200">
+                @for (h of t.history; track h.id) {
+                  <div class="text-[11px]">
+                    <div class="font-semibold text-slate-700">{{ h.newStatus }} <span class="font-normal text-slate-400">by {{ h.changedByName }}</span></div>
+                    <div class="text-slate-500">{{ h.notes || '-' }}</div>
+                    <div class="text-slate-400">{{ h.changedAt | date:'short' }}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Priority Override Audit Trail -->
+          @if (priorityAudits().length > 0) {
+            <div class="border-t border-slate-100 pt-4 mt-4">
+              <div class="text-xs font-semibold text-slate-800 mb-2">Priority Audit Log ({{ priorityAudits().length }})</div>
+              <div class="flex flex-col gap-2">
+                @for (a of priorityAudits(); track a.id) {
+                  <div class="p-2 rounded-lg bg-amber-50/70 border border-amber-100 text-[11px]">
+                    <div class="font-semibold text-slate-800">
+                      {{ a.previousScore }} ({{ a.previousLevel }}) → {{ a.newScore }} ({{ a.newLevel }})
+                    </div>
+                    <div class="text-slate-600 mt-0.5">Reason: {{ a.reason }}</div>
+                    <div class="text-slate-400 mt-0.5">{{ a.adminName }} &bull; {{ a.overriddenAt | date:'short' }}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
         } @else {
           <div class="py-12 text-center text-sm text-slate-500">
             Select a complaint from the list to inspect details, verify, or dispatch a worker.
@@ -150,6 +188,7 @@ export class AdminComplaintsComponent implements OnInit {
   complaints = signal<Complaint[]>([]);
   selected = signal<Complaint | null>(null);
   recommendations = signal<WorkerRecommendation[]>([]);
+  priorityAudits = signal<PriorityAudit[]>([]);
   statusFilter: ComplaintStatus | '' = '';
   areaFilter = '';
   rejectionReason = '';
@@ -172,11 +211,16 @@ export class AdminComplaintsComponent implements OnInit {
   selectComplaint(c: Complaint) {
     this.selected.set(c);
     this.overrideScore = c.priorityScore;
+    this.loadPriorityAudits(c.id);
     if (c.status === 'SUBMITTED' || c.status === 'VERIFIED') {
       this.loadRecommendations(c.id);
     } else {
       this.recommendations.set([]);
     }
+  }
+
+  loadPriorityAudits(complaintId: number) {
+    this.adminService.getPriorityAudits(complaintId).subscribe((audits) => this.priorityAudits.set(audits));
   }
 
   loadRecommendations(complaintId: number) {
@@ -200,6 +244,7 @@ export class AdminComplaintsComponent implements OnInit {
       this.snackBar.open('Priority overridden & audited', 'Close', { duration: 3000 });
       this.overrideReason = '';
       this.selected.set(updated);
+      this.loadPriorityAudits(id);
       this.load();
     });
   }
